@@ -16,7 +16,7 @@ class SessionCreate(BaseModel):
     )
     
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "name": "my-session",
                 "command": "claude"
@@ -43,7 +43,7 @@ class SessionListResponse(BaseModel):
     )
     
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "sessions": [
                     {
@@ -74,7 +74,7 @@ class SendKeysRequest(BaseModel):
     )
     
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "keys": "echo 'Hello World'",
                 "enter": True
@@ -114,7 +114,7 @@ class StatusResponse(BaseModel):
     sessions_count: int = Field(..., description="Number of active sessions", example=2)
     
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "status": "running",
                 "timestamp": "2025-08-03T13:19:42.178569",
@@ -128,7 +128,7 @@ class ErrorResponse(BaseModel):
     detail: str = Field(..., description="Error message", example="Session not found")
     
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "detail": "Session 'my-session' not found"
             }

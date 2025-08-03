@@ -12,6 +12,7 @@ from .models import (
     SendKeysRequest, SendKeysResponse, SessionOutputResponse,
     SessionDeleteResponse, StatusResponse, ErrorResponse
 )
+from .mcp_endpoints import mcp_router
 
 # Initialize FastAPI with metadata
 app = FastAPI(
@@ -361,3 +362,7 @@ async def delete_session(
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# Include MCP router
+app.include_router(mcp_router)

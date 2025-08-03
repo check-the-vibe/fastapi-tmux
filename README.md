@@ -14,6 +14,7 @@ A Docker image that runs tmux and FastAPI, allowing users to manipulate tmux ses
 - Comprehensive OpenAPI/Swagger documentation
 - CORS support for external service integration
 - Fully typed API with Pydantic models
+- MCP (Model Context Protocol) server for AI model integration
 
 ## Quick Start
 
@@ -205,6 +206,83 @@ npx openapi-generator-cli generate -i openapi.json -g typescript-axios -o ./clie
 # Generate Python client
 openapi-generator generate -i openapi.json -g python -o ./client
 ```
+
+## MCP (Model Context Protocol) Integration
+
+This API includes built-in MCP endpoints that expose the tmux control functionality as tools for AI models. The MCP integration runs within the same FastAPI application and Docker container.
+
+### MCP Endpoints
+
+The MCP functionality is available at `/mcp/` with these endpoints:
+
+- `GET /mcp/` - Returns the MCP manifest with available tools
+- `POST /mcp/execute` - Executes MCP tools with given parameters
+
+### Available MCP Tools
+
+AI models can use these tools through the MCP protocol:
+
+- **get_status**: Check container and tmux server status
+- **list_sessions**: Get all active tmux sessions  
+- **create_session**: Create a new tmux session with optional command
+- **get_session_output**: Retrieve terminal output from a session
+- **send_keys_to_session**: Send keyboard input to a session
+- **delete_session**: Terminate and remove a session
+
+### Using MCP Tools
+
+To execute an MCP tool, send a POST request to `/mcp/execute`:
+
+```bash
+# Get status
+curl -X POST http://localhost:8000/mcp/execute \
+  -H "Content-Type: application/json" \
+  -d '{"tool": "get_status", "params": {}}'
+
+# Create a session
+curl -X POST http://localhost:8000/mcp/execute \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tool": "create_session",
+    "params": {
+      "name": "dev-session",
+      "command": "bash"
+    }
+  }'
+
+# Send keys to session
+curl -X POST http://localhost:8000/mcp/execute \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tool": "send_keys_to_session",
+    "params": {
+      "name": "dev-session",
+      "keys": "ls -la",
+      "enter": true
+    }
+  }'
+```
+
+### Architecture
+
+The MCP integration is built directly into the FastAPI application:
+
+```
+AI Model <-> MCP Protocol <-> FastAPI MCP Endpoints <-> Tmux Manager <-> tmux
+```
+
+All functionality runs in a single Docker container with:
+- FastAPI handling both REST and MCP endpoints
+- Shared tmux manager instance
+- Unified authentication (MCP endpoints are public, tmux operations handled internally)
+- Single process, no external dependencies
+
+### Benefits
+
+- **Single Container**: Everything runs in one Docker container
+- **Unified API**: REST and MCP endpoints share the same codebase
+- **No Extra Dependencies**: MCP functionality uses the same tmux manager
+- **Simplified Deployment**: One image, one process, one port
 
 ## License
 
