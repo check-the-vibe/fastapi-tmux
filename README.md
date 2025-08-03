@@ -1,12 +1,12 @@
-# fastapi-tmux
+# Vibe Sessions
 
-A Docker image that runs tmux and FastAPI, allowing users to manipulate tmux sessions and run shell commands through a REST API. By default, new sessions automatically run the Claude CLI.
+A Docker image that runs Vibe coding sessions through FastAPI, allowing users to create and manage interactive coding sessions via REST API and MCP. By default, new sessions automatically run the Claude CLI for AI-powered coding.
 
 ## Features
 
-- Create and manage tmux sessions via REST API
-- Send commands to tmux sessions
-- Retrieve output from tmux sessions
+- Create and manage Vibe coding sessions via REST API
+- Send commands to Vibe sessions
+- Retrieve output from Vibe sessions
 - Automatic Claude CLI integration
 - API key authentication for security
 - Docker and docker-compose support
@@ -54,10 +54,10 @@ docker run -d -p 8000:8000 -e API_KEY=your-secure-api-key fastapi-tmux
 All endpoints require Bearer token authentication using the API_KEY.
 
 ### Status
-- `GET /` - Get container status and tmux information
+- `GET /` - Get container status and Vibe session information
 
 ### Session Management
-- `GET /session` - List all tmux sessions
+- `GET /session` - List all Vibe sessions
 - `POST /session` - Create a new session
   ```json
   {
@@ -76,7 +76,7 @@ All endpoints require Bearer token authentication using the API_KEY.
     "enter": true  // optional, defaults to true
   }
   ```
-- `DELETE /session/{name}` - Delete a tmux session
+- `DELETE /session/{name}` - Delete a Vibe session
 
 ## Authentication
 
@@ -160,9 +160,10 @@ uvicorn app.main:app --reload
 ### Interactive Documentation
 
 Once the container is running, you can access:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI JSON**: http://localhost:8000/openapi.json
+- **Swagger UI**: http://localhost:8000/docs (requires authentication)
+- **ReDoc**: http://localhost:8000/redoc (requires authentication)
+- **OpenAPI JSON**: http://localhost:8000/openapi.json (no authentication required)
+- **OpenAPI YAML**: http://localhost:8000/openapi.yaml (no authentication required)
 
 ### Exporting OpenAPI Specification
 
@@ -209,7 +210,7 @@ openapi-generator generate -i openapi.json -g python -o ./client
 
 ## MCP (Model Context Protocol) Integration
 
-This API includes built-in MCP endpoints that expose the tmux control functionality as tools for AI models. The MCP integration runs within the same FastAPI application and Docker container.
+This API includes built-in MCP endpoints that expose Vibe session control functionality as tools for AI models. The MCP integration runs within the same FastAPI application and Docker container to enable AI-assisted coding sessions.
 
 ### MCP Endpoints
 
@@ -222,9 +223,9 @@ The MCP functionality is available at `/mcp/` with these endpoints:
 
 AI models can use these tools through the MCP protocol:
 
-- **get_status**: Check container and tmux server status
-- **list_sessions**: Get all active tmux sessions  
-- **create_session**: Create a new tmux session with optional command
+- **get_status**: Check container and Vibe server status
+- **list_sessions**: Get all active Vibe sessions  
+- **create_session**: Create a new Vibe session with optional command
 - **get_session_output**: Retrieve terminal output from a session
 - **send_keys_to_session**: Send keyboard input to a session
 - **delete_session**: Terminate and remove a session
@@ -268,7 +269,7 @@ curl -X POST http://localhost:8000/mcp/execute \
 The MCP integration is built directly into the FastAPI application:
 
 ```
-AI Model <-> MCP Protocol <-> FastAPI MCP Endpoints <-> Tmux Manager <-> tmux
+AI Model <-> MCP Protocol <-> Vibe Sessions MCP <-> Session Manager <-> tmux
 ```
 
 All functionality runs in a single Docker container with:
@@ -281,8 +282,20 @@ All functionality runs in a single Docker container with:
 
 - **Single Container**: Everything runs in one Docker container
 - **Unified API**: REST and MCP endpoints share the same codebase
-- **No Extra Dependencies**: MCP functionality uses the same tmux manager
+- **No Extra Dependencies**: MCP functionality uses the same session manager
 - **Simplified Deployment**: One image, one process, one port
+
+## Documentation
+
+Additional documentation is available in the `.vibe/docs/` directory:
+
+- [API Documentation](.vibe/docs/api-documentation.md) - Comprehensive API reference
+- [MCP Integration Guide](.vibe/docs/mcp-integration-guide.md) - Guide for using MCP endpoints
+- [Project Overview](.vibe/docs/project-overview.md) - Architecture and design details
+- [Docker Research](.vibe/docs/docker-research.md) - Docker setup details
+- [FastAPI Research](.vibe/docs/fastapi-research.md) - FastAPI patterns and best practices
+- [Tmux Research](.vibe/docs/tmux-research.md) - Tmux automation details
+- [Devcontainer Research](.vibe/docs/devcontainer-research.md) - Development container setup
 
 ## License
 

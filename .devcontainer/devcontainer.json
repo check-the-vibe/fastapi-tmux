@@ -1,5 +1,5 @@
 {
-  "name": "FastAPI Tmux",
+  "name": "Vibe Sessions",
   "dockerFile": "../Dockerfile",
   "context": "..",
   
@@ -7,8 +7,8 @@
   "forwardPorts": [8000],
   
   // Use 'postStartCommand' to run commands after the container is started.
-  "postStartCommand": "tmux start-server && echo 'tmux server started'",
-  
+  "postStartCommand": "/entrypoint.sh",
+
   // Configure tool-specific properties.
   "customizations": {
     "vscode": {

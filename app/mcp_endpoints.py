@@ -17,24 +17,25 @@ mcp_router = APIRouter(prefix="/mcp", tags=["MCP"])
 tmux_manager = TmuxManager()
 
 # MCP manifest endpoint
-@mcp_router.get("/")
+@mcp_router.get("", response_model=Dict[str, Any])
+@mcp_router.get("/", response_model=Dict[str, Any])
 async def get_mcp_manifest() -> Dict[str, Any]:
     """Get MCP server manifest with available tools"""
     return {
-        "name": "FastAPI Tmux MCP",
+        "name": "Vibe Sessions MCP",
         "version": "1.0.0",
-        "description": "Model Context Protocol server for tmux control",
+        "description": "Model Context Protocol server for Vibe coding sessions",
         "tools": {
             "get_status": {
-                "description": "Get container status including tmux version and session count",
+                "description": "Get container status including tmux version and Vibe session count",
                 "parameters": {}
             },
             "list_sessions": {
-                "description": "List all active tmux sessions",
+                "description": "List all active Vibe sessions",
                 "parameters": {}
             },
             "create_session": {
-                "description": "Create a new tmux session",
+                "description": "Create a new Vibe session",
                 "parameters": {
                     "name": {
                         "type": "string",
@@ -49,11 +50,11 @@ async def get_mcp_manifest() -> Dict[str, Any]:
                 }
             },
             "get_session_output": {
-                "description": "Get terminal output from a tmux session",
+                "description": "Get terminal output from a Vibe session",
                 "parameters": {
                     "name": {
                         "type": "string",
-                        "description": "The name of the tmux session",
+                        "description": "The name of the Vibe session",
                         "required": True
                     },
                     "lines": {
@@ -65,11 +66,11 @@ async def get_mcp_manifest() -> Dict[str, Any]:
                 }
             },
             "send_keys_to_session": {
-                "description": "Send keyboard input to a tmux session",
+                "description": "Send keyboard input to a Vibe session",
                 "parameters": {
                     "name": {
                         "type": "string",
-                        "description": "The name of the tmux session",
+                        "description": "The name of the Vibe session",
                         "required": True
                     },
                     "keys": {
@@ -86,11 +87,11 @@ async def get_mcp_manifest() -> Dict[str, Any]:
                 }
             },
             "delete_session": {
-                "description": "Delete a tmux session",
+                "description": "Delete a Vibe session",
                 "parameters": {
                     "name": {
                         "type": "string",
-                        "description": "The name of the tmux session to delete",
+                        "description": "The name of the Vibe session to delete",
                         "required": True
                     }
                 }

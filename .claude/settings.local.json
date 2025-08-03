@@ -25,7 +25,11 @@
       "Bash(docker exec:*)",
       "Bash(docker cp:*)",
       "Bash(/workspaces/fastapi-tmux/test_mcp.sh)",
-      "Bash(touch:*)"
+      "Bash(touch:*)",
+      "Bash(python:*)",
+      "Bash(docker compose:*)",
+      "Bash(pkill:*)",
+      "Bash(true)"
     ],
     "deny": []
   }

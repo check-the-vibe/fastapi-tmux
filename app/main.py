@@ -1,6 +1,6 @@
-from fastapi import FastAPI, HTTPException, Depends, Body, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import FastAPI, HTTPException, Body, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.openapi.utils import get_openapi
 from typing import Optional, List
 import os
@@ -16,29 +16,20 @@ from .mcp_endpoints import mcp_router
 
 # Initialize FastAPI with metadata
 app = FastAPI(
-    title="FastAPI Tmux API",
-    summary="REST API for managing tmux sessions",
+    title="Vibe Sessions API",
+    summary="REST API for managing Vibe coding sessions",
     description="""
 ## Overview
 
-This API provides a REST interface for managing tmux sessions within a Docker container.
-It allows external services to create and control tmux sessions, send commands, and retrieve output.
+This API provides a REST interface for managing Vibe coding sessions within a Docker container.
+It allows MCP clients and external services to create and control Vibe sessions, send commands, and retrieve output.
 
 ## Features
 
-* **Session Management**: Create, list, and delete tmux sessions
-* **Command Execution**: Send keys and commands to tmux sessions
+* **Session Management**: Create, list, and delete Vibe sessions
+* **Command Execution**: Send keys and commands to Vibe sessions
 * **Output Retrieval**: Get terminal output from sessions
-* **Claude Integration**: Default sessions run Claude CLI
-* **API Key Authentication**: Secure Bearer token authentication
-
-## Authentication
-
-All endpoints require Bearer token authentication. Include your API key in the Authorization header:
-
-```
-Authorization: Bearer your-api-key
-```
+* **Claude Integration**: Default sessions run Claude CLI for AI-powered coding
 """,
     version="1.0.0",
     terms_of_service="https://github.com/yourusername/fastapi-tmux/blob/main/LICENSE",
@@ -69,21 +60,25 @@ app.add_middleware(
     expose_headers=["X-Total-Count"],
 )
 
-# Security
-security = HTTPBearer(
-    scheme_name="API Key",
-    description="Bearer token authentication using API key"
+# Add trusted host middleware to handle proxy headers properly
+# This helps with GitHub Codespaces and other proxy environments
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["*"]  # Allow all hosts in development
 )
+
+# Configure app to handle proxy headers (for GitHub Codespaces)
+# This ensures redirects use the proper forwarded host/protocol
+if os.getenv("CODESPACES", "false").lower() == "true":
+    app.root_path = os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "")
+
 tmux_manager = TmuxManager()
 
-API_KEY = os.getenv("API_KEY", "default-api-key")
-
-
-# Custom OpenAPI schema
+# Custom OpenAPI schema (no security scheme)
 def custom_openapi():
     if app.openapi_schema:
         return app.openapi_schema
-    
+
     openapi_schema = get_openapi(
         title=app.title,
         version=app.version,
@@ -93,35 +88,22 @@ def custom_openapi():
         contact=app.contact,
         license_info=app.license_info,
     )
-    
-    # Add security scheme
-    openapi_schema["components"]["securitySchemes"] = {
-        "BearerAuth": {
-            "type": "http",
-            "scheme": "bearer",
-            "bearerFormat": "API Key",
-            "description": "Enter your API key"
-        }
-    }
-    
+    # Remove any security definitions if present
+    if "components" in openapi_schema and "securitySchemes" in openapi_schema["components"]:
+        del openapi_schema["components"]["securitySchemes"]
+    if "security" in openapi_schema:
+        del openapi_schema["security"]
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 
-# Override the openapi method
-app.openapi = lambda: custom_openapi(app)
-
-
-def verify_api_key(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    if credentials.credentials != API_KEY:
-        raise HTTPException(status_code=401, detail="Invalid API key")
-    return credentials.credentials
-
+# Override the openapi method (no arguments)
+app.openapi = custom_openapi
 
 @app.get(
     "/",
     response_model=StatusResponse,
     summary="Get container status",
-    description="Returns the current status of the container including tmux version and session count",
+    description="Returns the current status of the container including tmux version and Vibe session count",
     tags=["Status"],
     responses={
         200: {
@@ -142,42 +124,34 @@ async def get_status():
         sessions_count=len(tmux_manager.list_sessions())
     )
 
-
 @app.get(
     "/session",
     response_model=SessionListResponse,
     summary="List all sessions",
-    description="Returns a list of all active tmux sessions",
+    description="Returns a list of all active Vibe sessions",
     tags=["Sessions"],
-    dependencies=[Depends(verify_api_key)],
     responses={
         200: {
             "description": "List of sessions",
             "model": SessionListResponse
-        },
-        401: {
-            "description": "Unauthorized - Invalid API key",
-            "model": ErrorResponse
         }
     }
 )
-async def list_sessions(token: str = Depends(verify_api_key)):
-    """Get all active tmux sessions.
+async def list_sessions():
+    """Get all active Vibe sessions.
     
-    Returns a list of all tmux sessions with their creation time and window count.
+    Returns a list of all Vibe sessions with their creation time and window count.
     """
     sessions = tmux_manager.list_sessions()
     session_infos = [SessionInfo(**session) for session in sessions]
     return SessionListResponse(sessions=session_infos)
 
-
 @app.post(
     "/session",
     response_model=dict,
     summary="Create a new session",
-    description="Creates a new tmux session with optional name and startup command",
+    description="Creates a new Vibe session with optional name and startup command",
     tags=["Sessions"],
-    dependencies=[Depends(verify_api_key)],
     status_code=status.HTTP_201_CREATED,
     responses={
         201: {
@@ -197,23 +171,18 @@ async def list_sessions(token: str = Depends(verify_api_key)):
         400: {
             "description": "Bad request - Session already exists",
             "model": ErrorResponse
-        },
-        401: {
-            "description": "Unauthorized - Invalid API key",
-            "model": ErrorResponse
         }
     }
 )
 async def create_session(
     session: SessionCreate,
-    token: str = Depends(verify_api_key)
 ):
-    """Create a new tmux session.
+    """Create a new Vibe session.
     
     - **name**: Optional session name. If not provided, a unique name will be generated.
     - **command**: Command to run when session starts. Defaults to 'claude'.
     
-    The session will be created in detached mode and the specified command will be executed.
+    The Vibe session will be created in detached mode and the specified command will be executed.
     """
     try:
         session_info = tmux_manager.create_session(
@@ -226,14 +195,12 @@ async def create_session(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get(
     "/session/{name}",
     response_model=SessionOutputResponse,
     summary="Get session output",
     description="Returns the last N lines from the session's terminal output",
     tags=["Sessions"],
-    dependencies=[Depends(verify_api_key)],
     responses={
         200: {
             "description": "Session output retrieved",
@@ -242,24 +209,19 @@ async def create_session(
         404: {
             "description": "Session not found",
             "model": ErrorResponse
-        },
-        401: {
-            "description": "Unauthorized - Invalid API key",
-            "model": ErrorResponse
         }
     }
 )
 async def get_session_output(
     name: str,
     lines: int = 100,
-    token: str = Depends(verify_api_key)
 ):
-    """Get terminal output from a tmux session.
+    """Get terminal output from a Vibe session.
     
-    - **name**: The name of the tmux session
+    - **name**: The name of the Vibe session
     - **lines**: Number of lines to retrieve (default: 100)
     
-    Returns the most recent terminal output from the specified session.
+    Returns the most recent terminal output from the specified Vibe session.
     """
     try:
         output = tmux_manager.get_session_output(name, lines)
@@ -273,14 +235,12 @@ async def get_session_output(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.post(
     "/session/{name}",
     response_model=SendKeysResponse,
     summary="Send keys to session",
-    description="Send keyboard input to a tmux session",
+    description="Send keyboard input to a Vibe session",
     tags=["Sessions"],
-    dependencies=[Depends(verify_api_key)],
     responses={
         200: {
             "description": "Keys sent successfully",
@@ -289,25 +249,20 @@ async def get_session_output(
         404: {
             "description": "Session not found",
             "model": ErrorResponse
-        },
-        401: {
-            "description": "Unauthorized - Invalid API key",
-            "model": ErrorResponse
         }
     }
 )
 async def send_keys_to_session(
     name: str,
     request: SendKeysRequest,
-    token: str = Depends(verify_api_key)
 ):
-    """Send keyboard input to a tmux session.
+    """Send keyboard input to a Vibe session.
     
-    - **name**: The name of the tmux session
+    - **name**: The name of the Vibe session
     - **keys**: The keys/text to send to the session
     - **enter**: Whether to send Enter key after the text (default: true)
     
-    This endpoint simulates keyboard input in the specified tmux session.
+    This endpoint simulates keyboard input in the specified Vibe session.
     """
     try:
         tmux_manager.send_keys(
@@ -325,14 +280,12 @@ async def send_keys_to_session(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.delete(
     "/session/{name}",
     response_model=SessionDeleteResponse,
     summary="Delete a session",
-    description="Terminates and removes a tmux session",
+    description="Terminates and removes a Vibe session",
     tags=["Sessions"],
-    dependencies=[Depends(verify_api_key)],
     responses={
         200: {
             "description": "Session deleted successfully",
@@ -341,20 +294,15 @@ async def send_keys_to_session(
         404: {
             "description": "Session not found",
             "model": ErrorResponse
-        },
-        401: {
-            "description": "Unauthorized - Invalid API key",
-            "model": ErrorResponse
         }
     }
 )
 async def delete_session(
     name: str,
-    token: str = Depends(verify_api_key)
 ):
-    """Delete a tmux session.
+    """Delete a Vibe session.
     
-    - **name**: The name of the tmux session to delete
+    - **name**: The name of the Vibe session to delete
     
     This will terminate all processes in the session and remove it completely.
     """
@@ -369,6 +317,30 @@ async def delete_session(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # Include MCP router
 app.include_router(mcp_router)
+
+@app.get(
+    "/openapi.json",
+    include_in_schema=False,
+    summary="Get OpenAPI specification in JSON format",
+    description="Returns the OpenAPI specification"
+)
+async def get_openapi_json():
+    """Get the OpenAPI specification in JSON format."""
+    return custom_openapi()
+
+@app.get(
+    "/openapi.yaml",
+    include_in_schema=False,
+    summary="Get OpenAPI specification in YAML format",
+    description="Returns the OpenAPI specification"
+)
+async def get_openapi_yaml():
+    """Get the OpenAPI specification in YAML format."""
+    import yaml
+    from fastapi.responses import Response
+    
+    openapi_schema = custom_openapi()
+    yaml_content = yaml.dump(openapi_schema, sort_keys=False, default_flow_style=False)
+    return Response(content=yaml_content, media_type="application/x-yaml")

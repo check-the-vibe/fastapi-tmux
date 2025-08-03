@@ -1,12 +1,14 @@
 FROM python:3.11-slim
 
-# Install system dependencies including tmux
+# Install system dependencies including tmux and git-lfs
 RUN apt-get update && apt-get install -y \
     tmux \
     curl \
     git \
+    git-lfs \
     sudo \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git lfs install
 
 # Install Node.js 20 (required for Claude Code)
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \

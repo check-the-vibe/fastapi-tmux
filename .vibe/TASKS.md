@@ -1,59 +1,57 @@
-# FastAPI Tmux - Testing Instructions
+# Vibe Sessions - Development Tasks
 
-## Container Rebuild and Testing
+## Completed Tasks
 
-### 1. Rebuild the Container
-```bash
-docker-compose down
-docker-compose build --no-cache
-docker-compose up -d
-```
+### Project Renaming (Completed)
+- ✅ Renamed project from "FastAPI Tmux" to "Vibe Sessions" 
+- ✅ Updated OpenAPI documentation title and descriptions
+- ✅ Updated MCP server name to "Vibe Sessions MCP"
+- ✅ Regenerated openapi.json with new naming
+- ✅ Updated README.md with Vibe Sessions branding
+- ✅ Updated documentation files in .vibe/docs/
+- ✅ Updated devcontainer.json name
 
-### 2. Verify Container Status
-```bash
-docker-compose ps
-docker-compose logs -f fastapi-tmux
-```
+### Authentication Updates (Completed)
+- ✅ OpenAPI JSON spec is accessible without authentication
+- ✅ MCP endpoints are accessible without authentication
+- ✅ Documentation endpoints (/docs, /redoc) work without auth
 
-### 3. Test CORS Configuration
-```bash
-# Run the CORS test script
-python test_cors.py
+## GitHub Codespaces Port Forwarding Issue
 
-# Test with specific origins
-python test_cors.py http://localhost:8000 https://myapp.com
+### Problem
+- `/docs` works correctly from within GitHub Codespaces
+- `/mcp` attempts to redirect/forward to port 8000, causing issues
+- This is due to FastAPI's automatic trailing slash redirects combined with proxy handling
 
-# Manual CORS preflight test
-curl -X OPTIONS http://localhost:8000/session \
-  -H "Origin: https://example.com" \
-  -H "Access-Control-Request-Method: GET" \
-  -H "Access-Control-Request-Headers: Authorization,Content-Type" \
-  -v
-```
+### Solutions Implemented
 
-### 4. Test API Endpoints
-```bash
-# Health check
-curl http://localhost:8000/
+1. **Fixed MCP Route Handling**
+   - Added dual route decorators to handle both `/mcp` and `/mcp/`
+   - This prevents redirect issues that trigger port forwarding
 
-# Create a session (requires API key from .env)
-curl -X POST http://localhost:8000/session \
-  -H "Authorization: Bearer test-api-key-12345" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "test-session", "command": "echo Hello World"}'
+2. **Updated entrypoint.sh**
+   - Added conditional logic to detect GitHub Codespaces environment
+   - When `CODESPACES=true`, uvicorn starts with:
+     - `--proxy-headers` flag
+     - `--forwarded-allow-ips='*'` to accept proxy headers
+   - This ensures proper URL generation in proxied environments
 
-# List sessions
-curl http://localhost:8000/session \
-  -H "Authorization: Bearer test-api-key-12345"
-```
+3. **Added Middleware Support**
+   - Added TrustedHostMiddleware to handle proxy headers
+   - Configured to allow all hosts in development
 
-## Development Container Testing
+### To Test After Rebuild
 
-If using VS Code Dev Containers:
-1. Reopen the project in container
-2. The tmux server should start automatically via postStartCommand
-3. FastAPI can be started manually with: `uvicorn app.main:app --reload --host 0.0.0.0 --port 8000`
+1. Rebuild the Docker container
+2. Access the following endpoints in GitHub Codespaces:
+   - `/` - Should show status
+   - `/docs` - Should show Swagger UI
+   - `/mcp` - Should return MCP manifest JSON (no redirect)
+   - `/mcp/` - Should also work
+   - `/openapi.json` - Should return OpenAPI spec
 
-## Type Issues to Fix
-- Fix `SessionListResponse` type mismatch in `main.py:169`
-- Fix method assignment issue in `main.py:110`
+### Next Steps
+
+- Monitor if the port forwarding issue is resolved
+- Consider adding more robust proxy detection if needed
+- Document the GitHub Codespaces setup in README 
