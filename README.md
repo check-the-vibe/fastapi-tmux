@@ -1,1 +1,211 @@
 # fastapi-tmux
+
+A Docker image that runs tmux and FastAPI, allowing users to manipulate tmux sessions and run shell commands through a REST API. By default, new sessions automatically run the Claude CLI.
+
+## Features
+
+- Create and manage tmux sessions via REST API
+- Send commands to tmux sessions
+- Retrieve output from tmux sessions
+- Automatic Claude CLI integration
+- API key authentication for security
+- Docker and docker-compose support
+- Devcontainer configuration for VS Code
+- Comprehensive OpenAPI/Swagger documentation
+- CORS support for external service integration
+- Fully typed API with Pydantic models
+
+## Quick Start
+
+### Using Docker Compose
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/fastapi-tmux.git
+cd fastapi-tmux
+```
+
+2. Create a `.env` file from the example:
+```bash
+cp .env.example .env
+# Edit .env and set your API_KEY
+```
+
+3. Build and run with docker-compose:
+```bash
+docker-compose up -d
+```
+
+### Using Docker
+
+1. Build the image:
+```bash
+docker build -t fastapi-tmux .
+```
+
+2. Run the container:
+```bash
+docker run -d -p 8000:8000 -e API_KEY=your-secure-api-key fastapi-tmux
+```
+
+## API Endpoints
+
+All endpoints require Bearer token authentication using the API_KEY.
+
+### Status
+- `GET /` - Get container status and tmux information
+
+### Session Management
+- `GET /session` - List all tmux sessions
+- `POST /session` - Create a new session
+  ```json
+  {
+    "name": "my-session",  // optional
+    "command": "claude"    // optional, defaults to "claude"
+  }
+  ```
+
+### Session Interaction
+- `GET /session/{name}` - Get last N lines from session (default: 100)
+  - Query param: `?lines=50`
+- `POST /session/{name}` - Send keys to session
+  ```json
+  {
+    "keys": "ls -la",
+    "enter": true  // optional, defaults to true
+  }
+  ```
+- `DELETE /session/{name}` - Delete a tmux session
+
+## Authentication
+
+Include the API key in the Authorization header:
+```bash
+curl -H "Authorization: Bearer your-api-key" http://localhost:8000/session
+```
+
+## Example Usage
+
+### Create a new session
+```bash
+curl -X POST http://localhost:8000/session \
+  -H "Authorization: Bearer your-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "dev-session", "command": "claude"}'
+```
+
+### Send a command to the session
+```bash
+curl -X POST http://localhost:8000/session/dev-session \
+  -H "Authorization: Bearer your-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"keys": "echo Hello World", "enter": true}'
+```
+
+### Get session output
+```bash
+curl http://localhost:8000/session/dev-session?lines=50 \
+  -H "Authorization: Bearer your-api-key"
+```
+
+### Delete a session
+```bash
+curl -X DELETE http://localhost:8000/session/dev-session \
+  -H "Authorization: Bearer your-api-key"
+```
+
+## Development
+
+### Using VS Code Devcontainer
+
+1. Open the project in VS Code
+2. Install the "Dev Containers" extension
+3. Use the command palette: "Dev Containers: Reopen in Container"
+
+### Running Locally
+
+1. Install requirements:
+```bash
+pip install -r requirements.txt
+```
+
+2. Install tmux:
+```bash
+# Ubuntu/Debian
+sudo apt-get install tmux
+
+# macOS
+brew install tmux
+```
+
+3. Run the application:
+```bash
+uvicorn app.main:app --reload
+```
+
+## Environment Variables
+
+- `API_KEY` - API key for authentication (default: "default-api-key")
+
+## Security Considerations
+
+- Always use a strong API key in production
+- Run the container with minimal privileges
+- Consider using HTTPS in production environments
+- Validate and sanitize all user inputs
+
+## OpenAPI Documentation
+
+### Interactive Documentation
+
+Once the container is running, you can access:
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+- **OpenAPI JSON**: http://localhost:8000/openapi.json
+
+### Exporting OpenAPI Specification
+
+Export the OpenAPI spec for use with external tools:
+
+```bash
+# Download directly from running container
+curl http://localhost:8000/openapi.json > openapi.json
+
+# Or use the export script (requires container running)
+python export_openapi.py --output api-spec.json --format json
+python export_openapi.py --output api-spec.yaml --format yaml
+```
+
+### CORS Configuration
+
+The API supports CORS for external service access. Configure allowed origins via environment variable:
+
+```bash
+# Allow specific origins (comma-separated)
+ALLOWED_ORIGINS=https://app.example.com,https://api.example.com
+
+# Allow all origins (development only)
+ALLOWED_ORIGINS=*
+```
+
+## External Service Integration
+
+The API is designed for easy integration with external services:
+
+1. **Authentication**: Use Bearer token with your API key
+2. **CORS**: Configured for cross-origin requests
+3. **OpenAPI**: Import the spec into your API client or code generator
+4. **Type Safety**: All endpoints have typed request/response models
+
+Example using the OpenAPI spec with code generators:
+```bash
+# Generate TypeScript client
+npx openapi-generator-cli generate -i openapi.json -g typescript-axios -o ./client
+
+# Generate Python client
+openapi-generator generate -i openapi.json -g python -o ./client
+```
+
+## License
+
+MIT

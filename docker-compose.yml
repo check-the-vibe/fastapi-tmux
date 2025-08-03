@@ -1,0 +1,21 @@
+services:
+  fastapi-tmux:
+    build: .
+    container_name: fastapi-tmux
+    ports:
+      - "8000:8000"
+    environment:
+      - API_KEY=${API_KEY:-your-secure-api-key}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-*}
+    volumes:
+      - tmux-sessions:/tmp/tmux-sessions
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  tmux-sessions:
