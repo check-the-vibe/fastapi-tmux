@@ -13,6 +13,7 @@ from .models import (
     SessionDeleteResponse, StatusResponse, ErrorResponse
 )
 from .mcp_endpoints import mcp_router
+from .mcp_sse import sse_router
 
 # Initialize FastAPI with metadata
 app = FastAPI(
@@ -317,8 +318,11 @@ async def delete_session(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Include MCP router
-app.include_router(mcp_router)
+# Include MCP router (commented out in favor of SSE)
+# app.include_router(mcp_router)
+
+# Include MCP SSE router for mcp-remote compatibility
+app.include_router(sse_router)
 
 @app.get(
     "/openapi.json",
