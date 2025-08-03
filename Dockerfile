@@ -36,17 +36,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY app/ ./app/
 
-# Create entrypoint script
-RUN echo '#!/bin/bash\n\
-set -e\n\
-\n\
-# Start tmux server\n\
-tmux start-server\n\
-echo "tmux server started"\n\
-\n\
-# Start FastAPI application\n\
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000' > /entrypoint.sh && \
-    chmod +x /entrypoint.sh
+# Copy entrypoint script
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 # Switch to non-root user
 USER $USERNAME

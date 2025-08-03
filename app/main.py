@@ -8,7 +8,7 @@ from datetime import datetime
 
 from .tmux_manager import TmuxManager
 from .models import (
-    SessionCreate, SessionResponse, SessionListResponse,
+    SessionCreate, SessionResponse, SessionListResponse, SessionInfo,
     SendKeysRequest, SendKeysResponse, SessionOutputResponse,
     SessionDeleteResponse, StatusResponse, ErrorResponse
 )
@@ -54,14 +54,18 @@ Authorization: Bearer your-api-key
 )
 
 # Configure CORS
-allowed_origins = os.getenv("ALLOWED_ORIGINS", "*").split(",")
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "*")
+if allowed_origins_env == "*":
+    allowed_origins = ["*"]
+else:
+    allowed_origins = [origin.strip() for origin in allowed_origins_env.split(",")]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
     expose_headers=["X-Total-Count"],
 )
 
@@ -103,7 +107,8 @@ def custom_openapi():
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 
-app.openapi = custom_openapi
+# Override the openapi method
+app.openapi = lambda: custom_openapi(app)
 
 
 def verify_api_key(credentials: HTTPAuthorizationCredentials = Depends(security)):
@@ -162,7 +167,8 @@ async def list_sessions(token: str = Depends(verify_api_key)):
     Returns a list of all tmux sessions with their creation time and window count.
     """
     sessions = tmux_manager.list_sessions()
-    return SessionListResponse(sessions=sessions)
+    session_infos = [SessionInfo(**session) for session in sessions]
+    return SessionListResponse(sessions=session_infos)
 
 
 @app.post(

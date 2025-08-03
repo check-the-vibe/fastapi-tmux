@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:man.openbsd.org)",
+      "WebFetch(domain:fastapi.tiangolo.com)",
+      "WebFetch(domain:docs.docker.com)",
+      "WebFetch(domain:docs.anthropic.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(docker-compose build:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(curl:*)",
+      "Bash(docker logs:*)",
+      "Bash(chmod:*)",
+      "Bash(rm:*)",
+      "Bash(python3:*)",
+      "Bash(docker-compose:*)",
+      "Bash(jq:*)",
+      "WebFetch(domain:fastapi-mcp.tadata.com)",
+      "Bash(docker run:*)",
+      "Bash(docker exec:*)",
+      "Bash(docker cp:*)",
+      "Bash(/workspaces/fastapi-tmux/test_mcp.sh)",
+      "Bash(touch:*)"
+    ],
+    "deny": []
+  }
+}
