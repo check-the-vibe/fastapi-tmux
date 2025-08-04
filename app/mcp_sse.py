@@ -2,7 +2,7 @@
 MCP Server-Sent Events (SSE) implementation for mcp-remote compatibility
 """
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Request, Response, Depends
 from fastapi.responses import StreamingResponse
 from typing import AsyncGenerator, Dict, Any
 import json
@@ -383,3 +383,10 @@ async def mcp_post_endpoint(request_data: Dict[str, Any]):
         }
     
     return response
+
+@sse_router.get("/sse")
+async def mcp_sse_alternative(
+    request: Request
+):
+    """Alternative SSE endpoint path for compatibility"""
+    return await mcp_sse_endpoint(request)

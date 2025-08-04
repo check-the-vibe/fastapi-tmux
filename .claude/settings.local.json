@@ -29,7 +29,12 @@
       "Bash(python:*)",
       "Bash(docker compose:*)",
       "Bash(pkill:*)",
-      "Bash(true)"
+      "Bash(true)",
+      "Bash(source:*)",
+      "Bash(pip install:*)",
+      "WebFetch(domain:docs.github.com)",
+      "Bash(git rm:*)",
+      "Bash(./entrypoint.sh)"
     ],
     "deny": []
   }
